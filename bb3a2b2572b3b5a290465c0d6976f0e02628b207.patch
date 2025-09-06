@@ -1,0 +1,1097 @@
+From 5cc8de79f2c42523677c567ada517aba35c7cf4a Mon Sep 17 00:00:00 2001
+From: Ashwin Maroli <ashmaroli@gmail.com>
+Date: Wed, 22 Jul 2020 18:14:02 +0530
+Subject: [PATCH 01/13] Update test expectation to reflect current result
+
+The change in generated markup is external to the GFM Parser:
+Rouge, kramdown's default syntax-highlighter now lexes quotes into separate
+tokens.
+
+Resolves https://github.com/kramdown/parser-gfm/issues/18
+---
+ test/testcases/codeblock_fenced.html | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/test/testcases/codeblock_fenced.html b/test/testcases/codeblock_fenced.html
+index 5ededae..05810b4 100644
+--- a/test/testcases/codeblock_fenced.html
++++ b/test/testcases/codeblock_fenced.html
+@@ -16,5 +16,5 @@
+ 
+ <p>indent with 2 spaces</p>
+ 
+-<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code>  <span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s2">"hello"</span><span class="p">);</span>
++<div class="language-js highlighter-rouge"><div class="highlight"><pre class="highlight"><code>  <span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="dl">"</span><span class="s2">hello</span><span class="dl">"</span><span class="p">);</span>
+ </code></pre></div></div>
+
+From ad48572d75299355563fc20ba1dd90cbec35ba81 Mon Sep 17 00:00:00 2001
+From: Ashwin Maroli <ashmaroli@gmail.com>
+Date: Wed, 22 Jul 2020 23:33:50 +0530
+Subject: [PATCH 02/13] Update test expectation to reflect current result
+
+The change in generated markup is external to the GFM Parser:
+kramdown-2.2.0 changed output of MathJax math engine to be compatible with
+MathJax v2 and v3.
+
+Resolves https://github.com/kramdown/parser-gfm/issues/19
+---
+ test/testcases/header_ids.html | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/test/testcases/header_ids.html b/test/testcases/header_ids.html
+index b45fe8f..f2fb65f 100644
+--- a/test/testcases/header_ids.html
++++ b/test/testcases/header_ids.html
+@@ -24,4 +24,4 @@ <h3 id="with-smart-quotes">With “smart” quotes</h3>
+ 
+ <h3 id="with--typographic--symbols">with — « typographic » … symbols</h3>
+ 
+-<h3 id="with-m5">with <script type="math/tex">m=5</script></h3>
++<h3 id="with-m5">with \(m=5\)</h3>
+
+From d159870aa378aaae07ec92c5f391ccbf9108fbd6 Mon Sep 17 00:00:00 2001
+From: Ashwin Maroli <ashmaroli@gmail.com>
+Date: Wed, 22 Jul 2020 23:54:28 +0530
+Subject: [PATCH 03/13] Test with just Rouge 3.x gems
+
+---
+ .travis.yml | 5 -----
+ Rakefile    | 4 ++--
+ 2 files changed, 2 insertions(+), 7 deletions(-)
+
+diff --git a/.travis.yml b/.travis.yml
+index 3e6297e..729d338 100644
+--- a/.travis.yml
++++ b/.travis.yml
+@@ -6,11 +6,6 @@ rvm:
+   - 2.5
+   - 2.6
+ 
+-env:
+-  matrix:
+-    - ROUGE_VERSION='~> 2.0'
+-    - ROUGE_VERSION='~> 3.0'
+-
+ branches:
+   only:
+     - master
+diff --git a/Rakefile b/Rakefile
+index 0528c79..b2c0188 100644
+--- a/Rakefile
++++ b/Rakefile
+@@ -69,9 +69,9 @@ task :gemfile do
+       source 'https://rubygems.org'
+       gemspec
+ 
+-      gem 'rake', '~> 12.0'
++      gem 'rake', '~> 13.0'
+       gem 'minitest', '~> 5.0'
+-      gem 'rouge', ENV['ROUGE_VERSION']
++      gem 'rouge', '~> 3.0'
+       gem 'rubocop', '~> 0.62.0'
+     RUBY
+   end
+
+From a3f87b9e216973ee5c224b2db35637cca2591db1 Mon Sep 17 00:00:00 2001
+From: Ashwin Maroli <ashmaroli@users.noreply.github.com>
+Date: Sun, 1 Nov 2020 12:55:07 +0530
+Subject: [PATCH 04/13] Do not cast Symbols into strings to be re-casted (#20)
+
+---
+ lib/kramdown/parser/gfm/options.rb | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/lib/kramdown/parser/gfm/options.rb b/lib/kramdown/parser/gfm/options.rb
+index 2fcd787..82c5e14 100644
+--- a/lib/kramdown/parser/gfm/options.rb
++++ b/lib/kramdown/parser/gfm/options.rb
+@@ -51,9 +51,9 @@ module Options
+       Default: paragraph_end
+       Used by: GFM parser
+     EOF
+-      val = simple_array_validator(val, :gfm_quirks)
+-      val.map! { |v| str_to_sym(v.to_s) }
+-      val
++      simple_array_validator(val, :gfm_quirks).map! do |v|
++        v.kind_of?(Symbol) ? v : str_to_sym(v.to_s)
++      end
+     end
+ 
+   end
+
+From f1012bebbe97358ed8a1f5d16e750d3567a0d1a4 Mon Sep 17 00:00:00 2001
+From: Phil Helliwell <kill9zombie@users.noreply.github.com>
+Date: Fri, 8 Jan 2021 06:22:43 +0000
+Subject: [PATCH 05/13] Update parser to respect 'transliterated_header_ids'
+ kramdown option (#22)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+While using 'transliterated_header_ids: true', one should get something like this:
+<h3 id="abc-def-ouss">abc def öúß</h3>
+---
+ Rakefile                                      |  1 +
+ lib/kramdown/parser/gfm.rb                    |  3 +++
+ .../header_ids_with_transliteration.html      | 27 +++++++++++++++++++
+ .../header_ids_with_transliteration.options   |  2 ++
+ .../header_ids_with_transliteration.text      | 27 +++++++++++++++++++
+ 5 files changed, 60 insertions(+)
+ create mode 100644 test/testcases/header_ids_with_transliteration.html
+ create mode 100644 test/testcases/header_ids_with_transliteration.options
+ create mode 100644 test/testcases/header_ids_with_transliteration.text
+
+diff --git a/Rakefile b/Rakefile
+index b2c0188..e863477 100644
+--- a/Rakefile
++++ b/Rakefile
+@@ -73,6 +73,7 @@ task :gemfile do
+       gem 'minitest', '~> 5.0'
+       gem 'rouge', '~> 3.0'
+       gem 'rubocop', '~> 0.62.0'
++      gem 'stringex', '~> 2.8.5'
+     RUBY
+   end
+ end
+diff --git a/lib/kramdown/parser/gfm.rb b/lib/kramdown/parser/gfm.rb
+index 04fada4..911a804 100644
+--- a/lib/kramdown/parser/gfm.rb
++++ b/lib/kramdown/parser/gfm.rb
+@@ -63,6 +63,9 @@ def update_elements(element)
+             update_text_type(element, child)
+           elsif child.type == :html_element
+             child
++          elsif child.type == :header && @options[:auto_ids] && @options[:transliterated_header_ids]
++            # Let the kramdown converter create the ID
++            child
+           elsif child.type == :header && @options[:auto_ids] && !child.attr.key?('id')
+             child.attr['id'] = generate_gfm_header_id(child.options[:raw_text])
+             child
+diff --git a/test/testcases/header_ids_with_transliteration.html b/test/testcases/header_ids_with_transliteration.html
+new file mode 100644
+index 0000000..928093f
+--- /dev/null
++++ b/test/testcases/header_ids_with_transliteration.html
+@@ -0,0 +1,27 @@
++<h3 id="myid">test</h3>
++
++<h3 id="variablename">variable_name</h3>
++
++<h3 id="abc-def-ouss">abc def öúß</h3>
++
++<h3 id="abc-192">192 abc 192</h3>
++
++<h3 id="section">;.;;</h3>
++
++<h3 id="variablename-1">variable_name</h3>
++
++<h3 id="variablename-2">variable_name</h3>
++
++<h3 id="section-1">;;</h3>
++
++<h3 id="before-after-tab">before 	after tab</h3>
++
++<h3 id="with-code">with <code>code</code></h3>
++
++<h3 id="with--a-space">with  ä space</h3>
++
++<h3 id="with-smart-quotes">With “smart” quotes</h3>
++
++<h3 id="with------typographic---symbols">with — « typographic » … symbols</h3>
++
++<h3 id="with-m5">with \(m=5\)</h3>
+diff --git a/test/testcases/header_ids_with_transliteration.options b/test/testcases/header_ids_with_transliteration.options
+new file mode 100644
+index 0000000..0a1fec8
+--- /dev/null
++++ b/test/testcases/header_ids_with_transliteration.options
+@@ -0,0 +1,2 @@
++:auto_ids: true
++:transliterated_header_ids: true
+diff --git a/test/testcases/header_ids_with_transliteration.text b/test/testcases/header_ids_with_transliteration.text
+new file mode 100644
+index 0000000..0a89c0b
+--- /dev/null
++++ b/test/testcases/header_ids_with_transliteration.text
+@@ -0,0 +1,27 @@
++### test {#myid}
++
++### variable_name
++
++### abc def öúß
++
++### 192 abc 192
++
++### ;.;;
++
++### variable_name
++
++### variable_name
++
++### ;;
++
++### before 	after tab
++
++### with `code`
++
++### with &nbsp;&auml;&nbsp;space
++
++### With "smart" quotes
++
++### with --- << typographic >> ... symbols
++
++### with $$m=5$$
+
+From b9c6df59d8059ed812a1bfcaee82592741ba7fb9 Mon Sep 17 00:00:00 2001
+From: Jamie Cobbett <jamiecobbett85@gmail.com>
+Date: Wed, 8 Sep 2021 11:00:33 +0100
+Subject: [PATCH 06/13] Clearly explain what "GFM" is early on (#24)
+
+This bit of information is a bit buried lower down in the README and it
+took me a while to understand what this parser was for as a result.
+
+There also wasn't a link to the GFM spec, so I've added that too.
+---
+ README.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/README.md b/README.md
+index 38afbde..b2ae3b8 100644
+--- a/README.md
++++ b/README.md
+@@ -1,7 +1,7 @@
+ # kramdown GFM parser
+ 
+ This is a parser for [kramdown](https://kramdown.gettalong.org) that converts Markdown documents
+-in the GFM dialect to HTML.
++in the [GitHub Flavored Markdown (GFM)](https://github.github.com/gfm/) dialect to HTML.
+ 
+ Note: Until kramdown version 2.0.0 this parser was part of the kramdown distribution.
+ 
+
+From ebe0015106aa5a3810693d4fd20d66c676347fef Mon Sep 17 00:00:00 2001
+From: Ashwin Maroli <ashmaroli@users.noreply.github.com>
+Date: Sun, 24 Oct 2021 18:37:24 +0530
+Subject: [PATCH 07/13] Fix extension version value
+
+---
+ lib/kramdown/parser/gfm.rb | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/lib/kramdown/parser/gfm.rb b/lib/kramdown/parser/gfm.rb
+index 911a804..8517537 100644
+--- a/lib/kramdown/parser/gfm.rb
++++ b/lib/kramdown/parser/gfm.rb
+@@ -18,7 +18,7 @@ module Parser
+     # This class provides a parser implementation for the GFM dialect of Markdown.
+     class GFM < Kramdown::Parser::Kramdown
+ 
+-      VERSION = '1.0.1'
++      VERSION = '1.1.0'
+ 
+       attr_reader :paragraph_end
+ 
+
+From e17e11578fc077b95775616e403c58ff473dd886 Mon Sep 17 00:00:00 2001
+From: Ashwin Maroli <ashmaroli@gmail.com>
+Date: Sun, 24 Oct 2021 19:24:03 +0530
+Subject: [PATCH 08/13] Initialize GH Actions
+
+---
+ .github/workflows/ci.yml | 26 ++++++++++++++++++++++++++
+ 1 file changed, 26 insertions(+)
+ create mode 100644 .github/workflows/ci.yml
+
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+new file mode 100644
+index 0000000..6e43930
+--- /dev/null
++++ b/.github/workflows/ci.yml
+@@ -0,0 +1,26 @@
++name: Continuous Integration
++
++on:
++  push:
++    branches:
++      - master
++  pull_request:
++    branches:
++      - master
++
++jobs:
++  ci:
++    runs-on: "ubuntu-latest"
++    strategy:
++      fail-fast: false
++      matrix:
++        ruby_version:
++        - 2.5
++        - 2.7
++    steps:
++      - name: Checkout Repository
++        uses: actions/checkout@v2
++      - name: "Set up Ruby ${{ matrix.ruby_version }}"
++        uses: ruby/setup-ruby@v1
++        with:
++          ruby-version: ${{ matrix.ruby_version }}
+
+From da584f520f2ac8fc10467866eddab4f7021d548b Mon Sep 17 00:00:00 2001
+From: Ashwin Maroli <ashmaroli@users.noreply.github.com>
+Date: Sun, 24 Oct 2021 20:23:53 +0530
+Subject: [PATCH 09/13] Set up Continuous Integration via GH Actions (#29)
+
+---
+ .github/workflows/ci.yml | 16 ++++++++++++++--
+ .travis.yml              | 19 -------------------
+ 2 files changed, 14 insertions(+), 21 deletions(-)
+ delete mode 100644 .travis.yml
+
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 6e43930..363402b 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -10,13 +10,18 @@ on:
+ 
+ jobs:
+   ci:
++    name: "Unit Tests (Ruby ${{ matrix.ruby_version }})"
+     runs-on: "ubuntu-latest"
+     strategy:
+       fail-fast: false
+       matrix:
+         ruby_version:
+-        - 2.5
+-        - 2.7
++        - "2.3"
++        - "2.4"
++        - "2.5"
++        - "2.6"
++        - "2.7"
++        - "3.0"
+     steps:
+       - name: Checkout Repository
+         uses: actions/checkout@v2
+@@ -24,3 +29,10 @@ jobs:
+         uses: ruby/setup-ruby@v1
+         with:
+           ruby-version: ${{ matrix.ruby_version }}
++      - name: Install Dependencies
++        run: |
++          gem install kramdown rake
++          rake bootstrap
++          bundle install
++      - name: Run Tests
++        run: bundle exec rake
+diff --git a/.travis.yml b/.travis.yml
+deleted file mode 100644
+index 729d338..0000000
+--- a/.travis.yml
++++ /dev/null
+@@ -1,19 +0,0 @@
+-language: ruby
+-cache: bundler
+-rvm:
+-  - 2.3
+-  - 2.4
+-  - 2.5
+-  - 2.6
+-
+-branches:
+-  only:
+-    - master
+-
+-before_install:
+-  - gem update --system
+-  - gem install kramdown
+-  - 'gem install rake && rake bootstrap'
+-
+-notifications:
+-  email: false
+
+From b657e6bc375cf6fb023397e9b0ce0e022d635462 Mon Sep 17 00:00:00 2001
+From: Ashwin Maroli <ashmaroli@users.noreply.github.com>
+Date: Mon, 25 Oct 2021 18:28:46 +0530
+Subject: [PATCH 10/13] Allow rendering emoji amidst GFM (#30)
+
+---
+ .github/workflows/ci.yml                |  2 -
+ Rakefile                                |  3 +-
+ lib/kramdown/parser/gfm.rb              | 22 ++++++++++
+ lib/kramdown/parser/gfm/emoji_parser.rb | 57 +++++++++++++++++++++++++
+ lib/kramdown/parser/gfm/options.rb      | 31 ++++++++++++++
+ test/testcases/emoji.html               | 24 +++++++++++
+ test/testcases/emoji.options            |  1 +
+ test/testcases/emoji.text               | 26 +++++++++++
+ test/testcases/emoji_custom.html        | 21 +++++++++
+ test/testcases/emoji_custom.options     |  3 ++
+ test/testcases/emoji_custom.text        | 23 ++++++++++
+ 11 files changed, 210 insertions(+), 3 deletions(-)
+ create mode 100644 lib/kramdown/parser/gfm/emoji_parser.rb
+ create mode 100644 test/testcases/emoji.html
+ create mode 100644 test/testcases/emoji.options
+ create mode 100644 test/testcases/emoji.text
+ create mode 100644 test/testcases/emoji_custom.html
+ create mode 100644 test/testcases/emoji_custom.options
+ create mode 100644 test/testcases/emoji_custom.text
+
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 363402b..7dfcbca 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -16,8 +16,6 @@ jobs:
+       fail-fast: false
+       matrix:
+         ruby_version:
+-        - "2.3"
+-        - "2.4"
+         - "2.5"
+         - "2.6"
+         - "2.7"
+diff --git a/Rakefile b/Rakefile
+index e863477..592c440 100644
+--- a/Rakefile
++++ b/Rakefile
+@@ -43,7 +43,7 @@ spec = Gem::Specification.new do |s|
+   s.files = PKG_FILES.to_a
+ 
+   s.require_path = 'lib'
+-  s.required_ruby_version = '>= 2.3'
++  s.required_ruby_version = '>= 2.5'
+   s.add_dependency 'kramdown', '~> 2.0'
+ 
+   s.author = 'Thomas Leitner'
+@@ -69,6 +69,7 @@ task :gemfile do
+       source 'https://rubygems.org'
+       gemspec
+ 
++      gem 'gemoji', '~> 3.0'
+       gem 'rake', '~> 13.0'
+       gem 'minitest', '~> 5.0'
+       gem 'rouge', '~> 3.0'
+diff --git a/lib/kramdown/parser/gfm.rb b/lib/kramdown/parser/gfm.rb
+index 8517537..bcf1990 100644
+--- a/lib/kramdown/parser/gfm.rb
++++ b/lib/kramdown/parser/gfm.rb
+@@ -20,6 +20,24 @@ class GFM < Kramdown::Parser::Kramdown
+ 
+       VERSION = '1.1.0'
+ 
++      EXTENSIONS = {
++        emoji: 'gfm/emoji_parser',
++      }.freeze
++
++      LOADED_EXTENSIONS = {}
++
++      private_constant :EXTENSIONS, :LOADED_EXTENSIONS
++
++      def self.load_extension(id)
++        return LOADED_EXTENSIONS[id] if LOADED_EXTENSIONS.key?(id)
++
++        LOADED_EXTENSIONS[id] ||= begin
++          require_relative EXTENSIONS[id]
++        rescue LoadError
++          false
++        end
++      end
++
+       attr_reader :paragraph_end
+ 
+       def initialize(source, options)
+@@ -50,6 +68,10 @@ def initialize(source, options)
+         @span_parsers << :strikethrough_gfm
+ 
+         @hard_line_break = "#{@options[:hard_wrap] ? '' : '\\'}\n"
++
++        return unless @options[:gfm_emojis]
++
++        self.class.load_extension(:emoji) && @span_parsers.unshift(:emoji)
+       end
+ 
+       def parse
+diff --git a/lib/kramdown/parser/gfm/emoji_parser.rb b/lib/kramdown/parser/gfm/emoji_parser.rb
+new file mode 100644
+index 0000000..fad778b
+--- /dev/null
++++ b/lib/kramdown/parser/gfm/emoji_parser.rb
+@@ -0,0 +1,57 @@
++# -*- coding: utf-8; frozen_string_literal: true -*-
++#
++#--
++# Copyright (C) 2019 Thomas Leitner <t_leitner@gmx.at>
++#
++# This file is part of kramdown-parser-gfm which is licensed under the MIT.
++#++
++#
++
++require 'gemoji'
++
++module Kramdown
++  module Parser
++    class GFM
++
++      EMOJI_NAMES   = Emoji.all.flat_map(&:aliases).freeze
++      REGISTRY      = EMOJI_NAMES.zip(EMOJI_NAMES).to_h.freeze
++      EMOJI_PATTERN = /:(\w+):/
++
++      # Based on the path rendered by `jemoji` plugin on GitHub Pages.
++      DEFAULT_ASSET_PATH = 'https://github.githubassets.com/images/icons/emoji'
++
++      private_constant :EMOJI_NAMES, :REGISTRY, :EMOJI_PATTERN,
++                       :DEFAULT_ASSET_PATH
++
++      define_parser(:emoji, EMOJI_PATTERN, ':')
++
++      def parse_emoji
++        start_line_number = @src.current_line_number
++        result = @src.scan(EMOJI_PATTERN)
++        name = @src.captures[0]
++
++        return add_text(result) unless REGISTRY.key?(name)
++
++        el = Element.new(:img, nil, nil, location: start_line_number)
++        # Based on the attributes rendered by `jemoji` plugin on GitHub Pages.
++        el.attr.update(
++          'class'  => 'emoji',
++          'title'  => result,
++          'alt'    => result,
++          'src'    => emoji_src(name),
++          'height' => '20',
++          'width'  => '20'
++        )
++        @tree.children << el
++      end
++
++      private
++
++      def emoji_src(name)
++        base = @options[:gfm_emoji_opts][:asset_path] || DEFAULT_ASSET_PATH
++        File.join(base, Emoji.find_by_alias(name).image_filename)
++      end
++
++    end
++  end
++end
+diff --git a/lib/kramdown/parser/gfm/options.rb b/lib/kramdown/parser/gfm/options.rb
+index 82c5e14..7cbd0c2 100644
+--- a/lib/kramdown/parser/gfm/options.rb
++++ b/lib/kramdown/parser/gfm/options.rb
+@@ -56,5 +56,36 @@ module Options
+       end
+     end
+ 
++    define(:gfm_emojis, Boolean, false, <<~EOF)
++      Enable rendering emoji amidst GitHub Flavored Markdown.
++
++      NOTE: This feature depends on additional gem(s) that will have to be
++      installed and managed separately.
++
++      Dependencies:
++        gem 'gemoji', '~> 3.0'
++
++      Default: {}
++      Used by: GFM parser
++    EOF
++
++    define(:gfm_emoji_opts, Object, {}, <<~EOF) do |val|
++      Set options for rendering emoji amidst GitHub Flavored Markdown.
++
++      The value needs to be a hash with key-value pair(s).
++
++      Available key(s) and default value(s):
++        * asset_path: 'https://github.githubassets.com/images/icons/emoji'
++
++      Default: {}
++      Used by: GFM parser
++    EOF
++      val = simple_hash_validator(val, :gfm_emoji_opts)
++      val.keys.each do |k|
++        val[k.kind_of?(String) ? str_to_sym(k) : k] = val.delete(k)
++      end
++      val
++    end
++
+   end
+ end
+diff --git a/test/testcases/emoji.html b/test/testcases/emoji.html
+new file mode 100644
+index 0000000..164f96d
+--- /dev/null
++++ b/test/testcases/emoji.html
+@@ -0,0 +1,24 @@
++<p>Lorem ipsum dolor <img class="emoji" title=":smile:" alt=":smile:" src="https://github.githubassets.com/images/icons/emoji/unicode/1f604.png" height="20" width="20" /> sit amet</p>
++
++<p>Lorem ipsum dolor :custom: sit amet</p>
++
++<p>Lorem ipsum dolor <code>:smile:</code> sit amet</p>
++
++<p>Lorem ipsum dolor :smile: sit amet</p>
++
++<p>Lorem ipsum dolor :smile: sit amet</p>
++
++<p>Lorem ipsum dolor :smile: sit amet</p>
++
++<pre><code>Lorem ipsum dolor :smile: sit amet
++</code></pre>
++<pre><code>Lorem ipsum dolor :smile: sit amet
++</code></pre>
++
++<p>[<img class="emoji" title=":tada:" alt=":tada:" src="https://github.githubassets.com/images/icons/emoji/unicode/1f389.png" height="20" width="20" />](/foo.html)</p>
++
++<p><a href="./foo:smile:bar.html">lipsum</a></p>
++
++<div>
++  Hello World `foo` :sparkles:
++</div>
+diff --git a/test/testcases/emoji.options b/test/testcases/emoji.options
+new file mode 100644
+index 0000000..6ef11ea
+--- /dev/null
++++ b/test/testcases/emoji.options
+@@ -0,0 +1 @@
++:gfm_emojis: true
+diff --git a/test/testcases/emoji.text b/test/testcases/emoji.text
+new file mode 100644
+index 0000000..e39214f
+--- /dev/null
++++ b/test/testcases/emoji.text
+@@ -0,0 +1,26 @@
++Lorem ipsum dolor :smile: sit amet
++
++Lorem ipsum dolor :custom: sit amet
++
++Lorem ipsum dolor `:smile:` sit amet
++
++Lorem ipsum dolor \:smile\: sit amet
++
++Lorem ipsum dolor \:smile: sit amet
++
++Lorem ipsum dolor :smile\: sit amet
++
++```
++Lorem ipsum dolor :smile: sit amet
++```
++~~~
++Lorem ipsum dolor :smile: sit amet
++~~~
++
++[:tada:](/foo.html)
++
++<a href="./foo:smile:bar.html">lipsum</a>
++
++<div>
++  Hello World `foo` :sparkles:
++</div>
+diff --git a/test/testcases/emoji_custom.html b/test/testcases/emoji_custom.html
+new file mode 100644
+index 0000000..d756fdb
+--- /dev/null
++++ b/test/testcases/emoji_custom.html
+@@ -0,0 +1,21 @@
++<p>Lorem ipsum dolor <img class="emoji" title=":smile:" alt=":smile:" src="http://example.com/images/unicode/1f604.png" height="20" width="20" /> sit amet</p>
++
++<p>Lorem ipsum dolor :custom: sit amet</p>
++
++<p>Lorem ipsum dolor <code>:smile:</code> sit amet</p>
++
++<p>Lorem ipsum dolor :smile: sit amet</p>
++
++<p>Lorem ipsum dolor :smile: sit amet</p>
++
++<p>Lorem ipsum dolor :smile: sit amet</p>
++
++<pre><code>Lorem ipsum dolor :smile: sit amet
++</code></pre>
++
++<pre><code>Lorem ipsum dolor :smile: sit amet
++</code></pre>
++
++<p>[<img class="emoji" title=":tada:" alt=":tada:" src="http://example.com/images/unicode/1f389.png" height="20" width="20" />](/foo.html)</p>
++
++<p><a href="./foo:smile:bar.html">lipsum</a></p>
+diff --git a/test/testcases/emoji_custom.options b/test/testcases/emoji_custom.options
+new file mode 100644
+index 0000000..d6bdcdc
+--- /dev/null
++++ b/test/testcases/emoji_custom.options
+@@ -0,0 +1,3 @@
++gfm_emojis: true
++gfm_emoji_opts:
++  asset_path: "http://example.com/images/"
+diff --git a/test/testcases/emoji_custom.text b/test/testcases/emoji_custom.text
+new file mode 100644
+index 0000000..dccbede
+--- /dev/null
++++ b/test/testcases/emoji_custom.text
+@@ -0,0 +1,23 @@
++Lorem ipsum dolor :smile: sit amet
++
++Lorem ipsum dolor :custom: sit amet
++
++Lorem ipsum dolor `:smile:` sit amet
++
++Lorem ipsum dolor \:smile\: sit amet
++
++Lorem ipsum dolor \:smile: sit amet
++
++Lorem ipsum dolor :smile\: sit amet
++
++```
++Lorem ipsum dolor :smile: sit amet
++```
++
++~~~
++Lorem ipsum dolor :smile: sit amet
++~~~
++
++[:tada:](/foo.html)
++
++<a href="./foo:smile:bar.html">lipsum</a>
+
+From 576190a644b9061ff9c6cc49e11c7daccef789ed Mon Sep 17 00:00:00 2001
+From: Ashwin Maroli <ashmaroli@users.noreply.github.com>
+Date: Mon, 25 Oct 2021 18:58:38 +0530
+Subject: [PATCH 11/13] Add relevant changes since `v1.1.0` to changelog
+
+---
+ CHANGELOG.md | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index e740d3c..669a4cd 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,6 +2,18 @@
+ 
+ ### Minor Enhancements
+ 
++* Allow rendering emoji amidst GFM ([#30](https://github.com/kramdown/parser-gfm/pull/30))
++
++### Bug Fixes
++
++* Do not cast Symbols into strings to be re-casted in the options hash ([#20](https://github.com/kramdown/parser-gfm/pull/20))
++* Respect `:transliterated_header_ids` kramdown option ([#22](https://github.com/kramdown/parser-gfm/pull/22))
++
++
++## 1.1.0 / 2019-05-29
++
++### Minor Enhancements
++
+ * GFM Parser refactored and optimized to improve memory usage and maintainability
+   ([#11](https://github.com/kramdown/parser-gfm/pull/11), [#13](https://github.com/kramdown/parser-gfm/pull/13))
+ 
+
+From d3c0ae0745fbe0a994c2e283b3360e48570ec135 Mon Sep 17 00:00:00 2001
+From: Ashwin Maroli <ashmaroli@users.noreply.github.com>
+Date: Wed, 27 Oct 2021 16:01:31 +0530
+Subject: [PATCH 12/13] Track gemspec and Gemfile as physical files (#31)
+
+---
+ .gitattributes                     |  1 +
+ .github/workflows/ci.yml           | 13 ++++----
+ .gitignore                         |  5 +--
+ Gemfile                            | 10 ++++++
+ Rakefile                           | 50 ++++--------------------------
+ kramdown-parser-gfm.gemspec        | 20 ++++++++++++
+ lib/kramdown/parser/gfm.rb         |  3 +-
+ lib/kramdown/parser/gfm_version.rb | 14 +++++++++
+ 8 files changed, 63 insertions(+), 53 deletions(-)
+ create mode 100644 .gitattributes
+ create mode 100644 Gemfile
+ create mode 100644 kramdown-parser-gfm.gemspec
+ create mode 100644 lib/kramdown/parser/gfm_version.rb
+
+diff --git a/.gitattributes b/.gitattributes
+new file mode 100644
+index 0000000..176a458
+--- /dev/null
++++ b/.gitattributes
+@@ -0,0 +1 @@
++* text=auto
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 7dfcbca..b50c8c9 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -27,10 +27,11 @@ jobs:
+         uses: ruby/setup-ruby@v1
+         with:
+           ruby-version: ${{ matrix.ruby_version }}
+-      - name: Install Dependencies
+-        run: |
+-          gem install kramdown rake
+-          rake bootstrap
+-          bundle install
+-      - name: Run Tests
++          bundler-cache: true
++      - name: Run Unit Tests
+         run: bundle exec rake
++      - name: Test gemspec and builds
++        run: |
++          bundle exec rake test_gemspec
++          echo
++          bundle exec rake package
+diff --git a/.gitignore b/.gitignore
+index f0d18e4..b2a8b78 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -1,5 +1,6 @@
++pkg/
++
+ CONTRIBUTERS
+ VERSION
+-kramdown-parser-gfm.gemspec
+-Gemfile
++
+ Gemfile.lock
+diff --git a/Gemfile b/Gemfile
+new file mode 100644
+index 0000000..8092c5d
+--- /dev/null
++++ b/Gemfile
+@@ -0,0 +1,10 @@
++source 'https://rubygems.org'
++gemspec
++
++gem 'gemoji', '~> 3.0'
++
++gem 'minitest'
++gem 'rake'
++gem 'rouge'
++gem 'rubocop'
++gem 'stringex'
+diff --git a/Rakefile b/Rakefile
+index 592c440..4f03ff3 100644
+--- a/Rakefile
++++ b/Rakefile
+@@ -15,10 +15,6 @@ end
+ 
+ # Release tasks and development tasks ############################################
+ 
+-SUMMARY = 'kramdown-parser-gfm provides a kramdown parser for the GFM dialect of Markdown'
+-
+-PKG_FILES = FileList.new(['COPYING', 'VERSION', 'CONTRIBUTERS', 'lib/**/*.rb', 'test/**/*'])
+-
+ CLOBBER << "VERSION"
+ file 'VERSION' do
+   puts "Generating VERSION file"
+@@ -34,49 +30,18 @@ file 'CONTRIBUTERS' do
+   %x(git log | grep ^Author: | sed 's/^Author: //' | #{merge_maintainer_entries} | sort | uniq -c | sort -nr >> CONTRIBUTERS)
+ end
+ 
+-spec = Gem::Specification.new do |s|
+-  s.name = 'kramdown-parser-gfm'
+-  s.version = Kramdown::Parser::GFM::VERSION
+-  s.summary = SUMMARY
+-  s.license = 'MIT'
+-
+-  s.files = PKG_FILES.to_a
+-
+-  s.require_path = 'lib'
+-  s.required_ruby_version = '>= 2.5'
+-  s.add_dependency 'kramdown', '~> 2.0'
+-
+-  s.author = 'Thomas Leitner'
+-  s.email = 't_leitner@gmx.at'
+-  s.homepage = "https://github.com/kramdown/parser-gfm"
+-end
++# initialize `spec` for backwards compatibility.
++gemspec_file = File.expand_path('kramdown-parser-gfm.gemspec', __dir__)
++gemspec_contents = File.read(gemspec_file)
++spec = eval(gemspec_contents, TOPLEVEL_BINDING.dup, gemspec_file)
+ 
+ Gem::PackageTask.new(spec) do |pkg|
+   pkg.need_zip = true
+   pkg.need_tar = true
+ end
+ 
+-task :gemspec => ['CONTRIBUTERS', 'VERSION'] do
+-  print "Generating Gemspec\n"
+-  contents = spec.to_ruby
+-  File.write("kramdown-parser-gfm.gemspec", contents, mode: 'w+')
+-end
+-CLOBBER << 'kramdown-parser-gfm.gemspec'
+-
+-task :gemfile do
+-  File.open('Gemfile', 'wb') do |f|
+-    f.puts <<~RUBY
+-      source 'https://rubygems.org'
+-      gemspec
+-
+-      gem 'gemoji', '~> 3.0'
+-      gem 'rake', '~> 13.0'
+-      gem 'minitest', '~> 5.0'
+-      gem 'rouge', '~> 3.0'
+-      gem 'rubocop', '~> 0.62.0'
+-      gem 'stringex', '~> 2.8.5'
+-    RUBY
+-  end
++task :test_gemspec do
++  puts spec.to_ruby
+ end
+ 
+ task :changelog do
+@@ -96,9 +61,6 @@ task :changelog do
+   end
+ end
+ 
+-desc 'Generate gemspec and Gemfile for Continuous Integration'
+-task :bootstrap => [:gemspec, :gemfile]
+-
+ desc 'Release version ' + Kramdown::Parser::GFM::VERSION
+ task :release => [:changelog, :clobber, :package, :publish_files]
+ 
+diff --git a/kramdown-parser-gfm.gemspec b/kramdown-parser-gfm.gemspec
+new file mode 100644
+index 0000000..309532b
+--- /dev/null
++++ b/kramdown-parser-gfm.gemspec
+@@ -0,0 +1,20 @@
++# frozen_string_literal: true
++
++require_relative 'lib/kramdown/parser/gfm_version'
++
++Gem::Specification.new do |s|
++  s.name     = 'kramdown-parser-gfm'
++  s.version  = Kramdown::Parser::GFM_VERSION
++  s.authors  = ['Thomas Leitner']
++  s.email    = ['t_leitner@gmx.at']
++  s.homepage = 'https://github.com/kramdown/parser-gfm'
++  s.license  = 'MIT'
++  s.summary  = 'A kramdown parser for the GFM dialect of Markdown'
++
++  s.files = Dir.glob('{lib,test}/**/*').concat(%w[COPYING VERSION CONTRIBUTERS])
++  s.require_path = 'lib'
++
++  s.required_ruby_version = '>= 2.5.0'
++
++  s.add_runtime_dependency 'kramdown', '~> 2.0'
++end
+diff --git a/lib/kramdown/parser/gfm.rb b/lib/kramdown/parser/gfm.rb
+index bcf1990..46bc02a 100644
+--- a/lib/kramdown/parser/gfm.rb
++++ b/lib/kramdown/parser/gfm.rb
+@@ -11,6 +11,7 @@
+ require 'kramdown/parser/kramdown'
+ 
+ require_relative 'gfm/options'
++require_relative 'gfm_version'
+ 
+ module Kramdown
+   module Parser
+@@ -18,7 +19,7 @@ module Parser
+     # This class provides a parser implementation for the GFM dialect of Markdown.
+     class GFM < Kramdown::Parser::Kramdown
+ 
+-      VERSION = '1.1.0'
++      VERSION = Parser::GFM_VERSION
+ 
+       EXTENSIONS = {
+         emoji: 'gfm/emoji_parser',
+diff --git a/lib/kramdown/parser/gfm_version.rb b/lib/kramdown/parser/gfm_version.rb
+new file mode 100644
+index 0000000..ef13f0e
+--- /dev/null
++++ b/lib/kramdown/parser/gfm_version.rb
+@@ -0,0 +1,14 @@
++# -*- coding: utf-8; frozen_string_literal: true -*-
++#
++#--
++# Copyright (C) 2019 Thomas Leitner <t_leitner@gmx.at>
++#
++# This file is part of kramdown-parser-gfm which is licensed under the MIT.
++#++
++#
++
++module Kramdown
++  module Parser
++    GFM_VERSION = '1.1.0'
++  end
++end
+
+From bb3a2b2572b3b5a290465c0d6976f0e02628b207 Mon Sep 17 00:00:00 2001
+From: Ashwin Maroli <ashmaroli@gmail.com>
+Date: Wed, 27 Oct 2021 19:31:36 +0530
+Subject: [PATCH 13/13] Update documentation on rendering emoji amidst GFM
+
+---
+ README.md                          | 26 ++++++++++++++++++++++++--
+ lib/kramdown/parser/gfm/options.rb | 15 ++++++++++++---
+ 2 files changed, 36 insertions(+), 5 deletions(-)
+
+diff --git a/README.md b/README.md
+index b2ae3b8..42b4e85 100644
+--- a/README.md
++++ b/README.md
+@@ -30,9 +30,10 @@ At the moment this parser is based on the kramdown parser, with the following ch
+ * Support for fenced code blocks using three or more backticks has been added.
+ * Hard line breaks in paragraphs are enforced by default (see option `hard_wrap`).
+ * ATX headers need a whitespace character after the hash signs.
+-* Strikethroughs can be created using two tildes surrounding a piece of text
++* Strikethroughs can be created using two tildes surrounding a piece of text.
+ * Blank lines between paragraphs and other block elements are not needed by default (see option
+-  `gfm_quirks`)
++  `gfm_quirks`).
++* Render emojis used at GitHub .
+ 
+ Please note that the GFM parser tries to mimic the parser used at GitHub which means that for some
+ special cases broken behaviour is the expected behaviour.
+@@ -79,6 +80,27 @@ The GFM parser provides the following options:
+     (like -- to em-dash etc). This helps to achieve results closer to what GitHub Flavored Markdown
+     produces.
+ 
++* `gfm_emojis`: Enables rendering emoji amidst GFM (default: `false`)
++
++  Usage requires `gem "gemoji", "~> 3.0"` that will have to be installed and managed separately
++  either directly or via your Gemfile.
++
++* `gfm_emoji_opts`: Configuration for rendering emoji amidst GFM (default: `{}`)
++
++  The value has to be mapping of key-value pairs.
++
++  Valid option(s):
++
++  * `asset_path`
++
++    The remote location of emoji assets that will be prefixed to emoji file path. Gemoji 3 has
++    the file path set to `unicode/[emoji-filename]`.
++
++    Defaults to `https://github.githubassets.com/images/icons/emoji`.
++
++    Therefore the absolute path to an emoji file would be:
++    `https://github.githubassets.com/images/icons/emoji/unicode/[emoji-filename]`
++
+ 
+ ## Development
+ 
+diff --git a/lib/kramdown/parser/gfm/options.rb b/lib/kramdown/parser/gfm/options.rb
+index 7cbd0c2..c4d9121 100644
+--- a/lib/kramdown/parser/gfm/options.rb
++++ b/lib/kramdown/parser/gfm/options.rb
+@@ -65,7 +65,7 @@ module Options
+       Dependencies:
+         gem 'gemoji', '~> 3.0'
+ 
+-      Default: {}
++      Default: false
+       Used by: GFM parser
+     EOF
+ 
+@@ -74,8 +74,17 @@ module Options
+ 
+       The value needs to be a hash with key-value pair(s).
+ 
+-      Available key(s) and default value(s):
+-        * asset_path: 'https://github.githubassets.com/images/icons/emoji'
++      Available key(s):
++
++        * asset_path:
++
++          The remote location of emoji assets that will be prefixed to emoji
++          file path. Gemoji 3 has the file path set to 'unicode/[emoji-filename]'.
++
++          Defaults to 'https://github.githubassets.com/images/icons/emoji'.
++
++          Therefore the absolute path to an emoji file would be:
++          'https://github.githubassets.com/images/icons/emoji/unicode/[emoji-filename]'
+ 
+       Default: {}
+       Used by: GFM parser
